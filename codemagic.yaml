@@ -1,0 +1,72 @@
+# Alternative gratuite aux Mac GitHub Actions (souvent en file d'attente) :
+# Codemagic, compte personnel gratuit = 250 min/mois sur Mac mini M2.
+# Compile la même IPA NON SIGNÉE que le workflow GitHub ; AltStore la signe
+# ensuite avec l'Apple ID gratuit d'Alex. Aucun secret requis.
+# Guide : CODEMAGIC.md
+
+workflows:
+  pixel-store-ipa:
+    name: Pixel Store IPA (non signée)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        STORE_VERSION: "1.0"
+        GITHUB_REPO: "alex-pixel-fr/pixel-store-ios"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Injecter les URL AltStore dans config.js
+        script: |
+          python3 tools/inject_config.py \
+            --store-version "$STORE_VERSION" \
+            --source-url "https://github.com/$GITHUB_REPO/releases/latest/download/altstore-source.json" \
+            --store-url "https://github.com/$GITHUB_REPO/releases/download/v$STORE_VERSION/PixelStore.ipa" \
+            --messages-url "" \
+            --compte-url ""
+      - name: Compiler l'IPA non signée
+        script: |
+          xcodebuild -version
+          xcodebuild \
+            -project PixelStore.xcodeproj \
+            -scheme PixelStore \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            MARKETING_VERSION="$STORE_VERSION" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          APP_PATH="$(find build -name 'PixelStore.app' -type d | head -n 1)"
+          echo "App compilée : $APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf Payload PixelStore.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r PixelStore.ipa Payload
+          ls -lh PixelStore.ipa
+      - name: Générer la source AltStore
+        script: |
+          SIZE="$(stat -f%z PixelStore.ipa)"
+          python3 tools/make_altstore_source.py \
+            --repo "$GITHUB_REPO" \
+            --tag "v$STORE_VERSION" \
+            --store-version "$STORE_VERSION" \
+            --store-size "$SIZE" \
+            --messages-url "" \
+            --messages-size 0 \
+            --compte-url "" \
+            --compte-size 0 \
+            --out altstore-source.json
+          cat altstore-source.json
+    artifacts:
+      - PixelStore.ipa
+      - altstore-source.json
+      - icon-512.png
