@@ -1,0 +1,22 @@
+name: Bootstrap unzip
+on:
+  push:
+    paths:
+      - 'pixel-store-ios.zip'
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraire le zip a la racine
+        run: |
+          unzip -q pixel-store-ios.zip
+          cp -a pixel-store-ios/. .
+          rm -rf pixel-store-ios pixel-store-ios.zip .github/workflows/bootstrap-unzip.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Import pixel-store-ios'
+          git push
