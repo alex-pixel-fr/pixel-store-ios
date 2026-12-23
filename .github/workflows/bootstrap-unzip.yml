@@ -1,8 +1,6 @@
 name: Bootstrap unzip
 on:
-  push:
-    paths:
-      - 'pixel-store-ios.zip'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -13,8 +11,9 @@ jobs:
       - name: Extraire le zip a la racine
         run: |
           unzip -q pixel-store-ios.zip
+          rm -rf pixel-store-ios/.github/workflows
           cp -a pixel-store-ios/. .
-          rm -rf pixel-store-ios pixel-store-ios.zip .github/workflows/bootstrap-unzip.yml
+          rm -rf pixel-store-ios pixel-store-ios.zip
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
