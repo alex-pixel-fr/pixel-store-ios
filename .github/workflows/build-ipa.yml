@@ -71,7 +71,7 @@ jobs:
 
       - name: Compiler l'IPA non signée
         run: |
-          xcodebuild \
+          xcodebuild -downloadPlatform iOS || true; xcodebuild \
             -project PixelStore.xcodeproj \
             -scheme PixelStore \
             -configuration Release \
